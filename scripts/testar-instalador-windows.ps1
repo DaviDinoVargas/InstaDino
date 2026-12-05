@@ -58,7 +58,8 @@ function EsperarRemocaoDoPrograma {
         Start-Sleep -Seconds 2
     }
     if (Test-Path $exe) { throw 'O programa continua instalado depois de esperar a remoção.' }
-    $codigo = (Get-Content $resultado -Raw).Trim()
+    $codigo = ('' + (Get-Content $resultado -Raw)).Trim()
+    if ($codigo -eq '') { throw 'O arquivo com o código de saída da remoção está vazio.' }
     if ($codigo -ne '0') { throw "A remoção terminou com código $codigo (veja o log do msiexec em %TEMP%)." }
 }
 

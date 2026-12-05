@@ -43,7 +43,8 @@ class RegistroEExecutorTest {
     void oRoteiroTemOComandoEsperadoESoAscii() {
         String r = ExecutorDeRemocao.conteudoDoRoteiro("C:\\Windows", "{A1B2C3D4-0000-1111-2222-333344445555}", false);
         assertThat(r).contains("\"C:\\Windows\\System32\\msiexec.exe\" /x {A1B2C3D4-0000-1111-2222-333344445555} /qb /norestart /L*v")
-                .contains("ping -n 4 127.0.0.1").contains("del \"%~f0\"");
+                .contains("ping -n 4 127.0.0.1").contains("del \"%~f0\"")
+                .contains(">\"%TEMP%\\instadino-desinstalacao.codigo\" echo %ERRORLEVEL%").doesNotContain("%ERRORLEVEL%>");
         assertThat(r.chars().allMatch(c -> c < 128)).isTrue();
         assertThat(ExecutorDeRemocao.conteudoDoRoteiro("C:\\Windows", "{A1B2C3D4-0000-1111-2222-333344445555}", true)).contains(" /qn ");
     }

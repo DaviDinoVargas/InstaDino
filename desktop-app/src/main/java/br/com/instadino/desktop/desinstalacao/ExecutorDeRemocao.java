@@ -31,7 +31,8 @@ public final class ExecutorDeRemocao implements RemovedorDoPrograma {
                 "@echo off",
                 "ping -n 4 127.0.0.1 >nul",
                 "\"" + raizDoSistema + "\\System32\\msiexec.exe\" /x " + codigoDoProduto + " " + modo + " /norestart /L*v \"%TEMP%\\" + NOME_DO_LOG + "\"",
-                "echo %ERRORLEVEL%> \"%TEMP%\\" + NOME_DO_CODIGO + "\"",
+                // redirecionamento primeiro: "echo 0> arquivo" trataria o 0 como número de canal e gravaria um arquivo vazio
+                ">\"%TEMP%\\" + NOME_DO_CODIGO + "\" echo %ERRORLEVEL%",
                 "del \"%~f0\"",
                 "");
     }
