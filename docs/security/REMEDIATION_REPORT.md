@@ -17,7 +17,7 @@ Estado em 2026-10-28. Lista cada achado das Avaliações 2 e 3, a correção e a
 | Id | Sev. | Correção | Evidência | Estado |
 |---|---|---|---|---|
 | A3-01 | Alta | Jackson 2.22.4, Tomcat 10.1.59, Log4j 2.25.5, commons-lang3 3.18.0, PostgreSQL 42.7.12 no backend | OSV verde; `mvn dependency:tree` mostra as versões; 104 testes do backend passam | Corrigido |
-| A3-02 | Média | Exceção temporária para spring-webmvc 6.2.19 | `config/osv-excecoes.json` (motivo e data); `scripts/resumir-osv.py` falha se a exceção vencer ou se surgir aviso novo | **Aceito até 2026-12-15** |
+| A3-02 | Média | Exceção temporária para spring-webmvc e spring-web 6.2.19 (três avisos) | `config/osv-excecoes.json` (motivo e data); `scripts/resumir-osv.py` falha se a exceção vencer ou se surgir aviso novo | **Aceito até 2026-12-15** |
 | A3-03 | Alta | Dados do usuário fora da pasta de instalação | Job do MSI confere que banco e chave sobrevivem à desinstalação; `DiretorioDeDadosTest` | Corrigido |
 | A3-04 | Média | Nulidade capturada logo após cada leitura | Teste de regressão de datas ausentes | Corrigido |
 | A3-05 | Média | `FontMapper` próprio; cronômetro monotônico | Testes de PDF e de tempo máximo verdes no Windows | Corrigido |

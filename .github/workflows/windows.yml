@@ -65,8 +65,8 @@ jobs:
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
-  # Valida instalação, execução e desinstalação reais do MSI (não assinado) em máquina Windows,
-  # inclusive que a desinstalação preserva os dados do usuário.
+  # Valida instalação, execução e desinstalação reais do MSI (não assinado) em máquina Windows: atalhos, registro,
+  # desinstalação padrão (preserva os dados) e o desinstalador personalizado (manter, apagar ou só dados).
   instalador-msi:
     name: Instalador MSI (instalar, executar, desinstalar)
     runs-on: windows-latest
@@ -81,38 +81,14 @@ jobs:
       - name: Gerar o MSI (não assinado)
         shell: pwsh
         run: scripts/empacotar-windows.ps1 -Tipo msi
-      - name: Instalar em silêncio
+      - name: Instalar, abrir e desinstalar de todos os jeitos (menu, registro, desinstalador personalizado)
         shell: pwsh
-        run: |
-          $msi = (Get-ChildItem dist -Filter 'InstaDino-*.msi' | Select-Object -First 1).FullName
-          $p = Start-Process msiexec.exe -ArgumentList '/i', "`"$msi`"", '/qn', '/l*v', 'instalacao.log' -Wait -PassThru
-          Write-Host "msiexec /i terminou com código $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { throw "Instalação falhou (código $($p.ExitCode))." }
-          $exe = Join-Path $env:LOCALAPPDATA 'InstaDino\InstaDino.exe'
-          if (-not (Test-Path $exe)) { throw "Executável não encontrado após a instalação: $exe" }
-          Write-Host "Instalado em $exe"
-      - name: Teste de fumaça do aplicativo instalado
-        shell: pwsh
-        run: scripts/testar-pacote-windows.ps1 -Executavel (Join-Path $env:LOCALAPPDATA 'InstaDino\InstaDino.exe') -PastaDeDados (Join-Path $env:LOCALAPPDATA 'InstaDinoDados') -Manter
-      - name: Desinstalar e conferir que nada ficou
-        shell: pwsh
-        run: |
-          $msi = (Get-ChildItem dist -Filter 'InstaDino-*.msi' | Select-Object -First 1).FullName
-          $p = Start-Process msiexec.exe -ArgumentList '/x', "`"$msi`"", '/qn', '/l*v', 'desinstalacao.log' -Wait -PassThru
-          Write-Host "msiexec /x terminou com código $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { throw "Desinstalação falhou (código $($p.ExitCode))." }
-          if (Test-Path (Join-Path $env:LOCALAPPDATA 'InstaDino\InstaDino.exe')) { throw 'O executável continua instalado.' }
-          Write-Host 'Desinstalado.'
-          # os dados do usuário (banco e chave) ficam em outra pasta e precisam sobreviver à desinstalação
-          foreach ($arquivo in 'instadino.db', 'chave-do-banco.protegida') {
-            if (-not (Test-Path (Join-Path $env:LOCALAPPDATA "InstaDinoDados\$arquivo"))) { throw "A desinstalação removeu dados do usuário: $arquivo" }
-          }
-          Write-Host 'OK: dados do usuário preservados após a desinstalação.'
+        run: scripts/testar-instalador-windows.ps1
       - name: Resumir falhas como anotações
         if: failure()
         shell: pwsh
         run: |
-          foreach ($log in 'instalacao.log', 'desinstalacao.log') {
+          foreach ($log in (Join-Path $env:TEMP 'instalacao.log'), (Join-Path $env:TEMP 'desinstalacao-padrao.log'), (Join-Path $env:TEMP 'instadino-desinstalacao.log'), (Join-Path $env:TEMP 'instadino-desinstalador.log')) {
             if (Test-Path $log) {
               $erros = (Select-String -Path $log -Pattern 'Error|erro|return value 3' | Select-Object -First 8 | ForEach-Object { $_.Line.Trim() }) -join ' | '
               if ($erros.Length -gt 1400) { $erros = $erros.Substring(0, 1400) }

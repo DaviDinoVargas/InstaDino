@@ -12,6 +12,12 @@
       "pacote": "org.springframework:spring-webmvc",
       "motivo": "CVE-2026-47884: travessia de caminho em XsltView. Exige mapeamento /** que renderize visão sem nome explícito; o backend não usa visões. Não há versão 6.2.x corrigida; a correção está só no Spring Framework 7.0.9.",
       "revisar_ate": "2026-12-15"
+    },
+    {
+      "id": "GHSA-549f-4rpc-3rw9",
+      "pacote": "org.springframework:spring-web",
+      "motivo": "CVE-2026-59281 (CVSS 6.1, moderado): XSS refletido quando uma aplicação MVC/WebFlux renderiza HTML a partir de Errors.getFieldErrors()/getFieldError() sem argumento com escape de HTML ligado. O backend só responde JSON e não usa Errors, BindingResult nem MethodArgumentNotValidException (verificado por busca no código). A correção na série 6.2 (6.2.20) é só para suporte empresarial; a de código aberto está no Spring Framework 7.0.9.",
+      "revisar_ate": "2026-12-15"
     }
   ]
 }

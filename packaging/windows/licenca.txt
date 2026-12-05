@@ -1,0 +1,21 @@
+InstaDino — Termos de uso e aviso de privacidade
+
+VERSÃO PROVISÓRIA DE PRÉ-LANÇAMENTO. Este texto descreve o que o programa faz e não foi revisado por advogado. Ele pode mudar antes de uma versão final.
+
+1. O que é o InstaDino
+Aplicativo para Windows que analisa, no seu próprio computador, o arquivo de exportação oficial do Instagram que você mesmo baixou. Não tem vínculo com o Instagram nem com a Meta.
+
+2. Seus dados ficam com você
+- A exportação é lida somente neste computador. Nenhum dado dela é enviado a servidor algum.
+- Os resultados ficam em um banco local cifrado. A chave do banco é protegida pelo Windows (DPAPI) e só funciona neste usuário deste computador.
+- O programa só se comunica com a internet se você entrar em uma conta para usar recursos Premium; nesse caso trafegam apenas e-mail, dados de conta e licença, nunca os dados da sua exportação.
+- A exportação traz nomes de usuário de outras pessoas. Use-os apenas para a sua própria análise.
+
+3. O que os resultados significam
+Os resultados são observações das listas contidas na exportação. O fato de uma conta não aparecer em uma lista não prova que ela deixou de seguir você, e exportações feitas com intervalo de datas podem estar incompletas. O programa avisa quando percebe isso.
+
+4. Uso e garantia
+O programa é fornecido como está, sem garantia de qualquer tipo. A pessoa que o instalou pode usá-lo para analisar os próprios dados. O instalador desta versão não é assinado digitalmente, por isso o Windows pode avisar que o editor é desconhecido.
+
+5. Desinstalar
+Pelo menu Iniciar, grupo InstaDino, use "Desinstalar InstaDino" para escolher entre manter seus dados, apagar tudo ou apagar somente os dados. Pelo Windows (Configurações > Aplicativos), a desinstalação padrão remove o programa e mantém seus dados em %LOCALAPPDATA%\InstaDinoDados. Apagar os dados é definitivo: sem backup não há como recuperar.
