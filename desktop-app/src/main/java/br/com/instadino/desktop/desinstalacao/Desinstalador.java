@@ -153,11 +153,11 @@ public final class Desinstalador {
         }
         Path dados = DiretorioDeDados.padrao();
         if (argumentos.acao().isPresent()) {
-            Desinstalador d = new Desinstalador(dados, new LocalizadorNoRegistro(), new ExecutorDeRemocao(), Desinstalador::aplicativoEstaAberto,
+            Desinstalador d = new Desinstalador(dados, new LocalizadorPeloWindowsInstaller(), new ExecutorDeRemocao(), Desinstalador::aplicativoEstaAberto,
                     Desinstalador::registrarEmArquivo);
             System.exit(d.executar(argumentos.acao().get(), argumentos.silencioso()));
             return;
         }
-        System.exit(JanelaDoDesinstalador.abrir(dados, new LocalizadorNoRegistro(), new ExecutorDeRemocao()));
+        System.exit(JanelaDoDesinstalador.abrir(dados, new LocalizadorPeloWindowsInstaller(), new ExecutorDeRemocao()));
     }
 }

@@ -7,39 +7,36 @@ import org.junit.jupiter.api.Test;
 
 class RegistroEExecutorTest {
 
-    private static final String CHAVE = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\";
+    private static final String UM = "{A1B2C3D4-0000-1111-2222-333344445555}";
 
-    private static String saida(String guid, String nome) {
-        return "\r\n" + CHAVE + guid + "\r\n    DisplayName    REG_SZ    " + nome + "\r\n\r\nEnd of search: 1 match(es) found.\r\n";
+    @Test
+    void encontraOCodigoDoProdutoNaSaidaDoWindowsInstaller() {
+        assertThat(LocalizadorDoProduto.analisarSaida(UM.toLowerCase() + "\r\n")).contains(UM);
+        assertThat(LocalizadorDoProduto.analisarSaida("\r\n  " + UM + "  \r\n")).contains(UM);
+        assertThat(LocalizadorDoProduto.analisarSaida(UM + "\n" + UM)).as("o mesmo produto repetido").contains(UM);
     }
 
     @Test
-    void encontraOCodigoDoProdutoPeloNomeExato() {
-        assertThat(LocalizadorDoProduto.analisarSaida(saida("{a1b2c3d4-0000-1111-2222-333344445555}", "InstaDino")))
-                .contains("{A1B2C3D4-0000-1111-2222-333344445555}");
-    }
-
-    @Test
-    void aceitaSaidaComOutrosValoresIguaisAInstaDino() {
-        String saida = "\r\n" + CHAVE + "{A1B2C3D4-0000-1111-2222-333344445555}\r\n    Publisher    REG_SZ    InstaDino\r\n    DisplayName    REG_SZ    InstaDino\r\n"
-                + "\r\nEnd of search: 2 match(es) found.\r\n";
-        assertThat(LocalizadorDoProduto.analisarSaida(saida)).contains("{A1B2C3D4-0000-1111-2222-333344445555}");
-    }
-
-    @Test
-    void ignoraNomesParecidosEChavesQueNaoSaoGuid() {
-        assertThat(LocalizadorDoProduto.analisarSaida(saida("{A1B2C3D4-0000-1111-2222-333344445555}", "InstaDino Pro Backup"))).isEmpty();
-        assertThat(LocalizadorDoProduto.analisarSaida(saida("InstaDino", "InstaDino"))).isEmpty();
-        assertThat(LocalizadorDoProduto.analisarSaida(saida("{nao-e-guid}", "InstaDino"))).isEmpty();
+    void ignoraTudoQueNaoSejaUmGuidExato() {
         assertThat(LocalizadorDoProduto.analisarSaida("")).isEmpty();
         assertThat(LocalizadorDoProduto.analisarSaida(null)).isEmpty();
-        assertThat(LocalizadorDoProduto.analisarSaida("ERROR: The system was unable to find the specified registry key or value.")).isEmpty();
+        assertThat(LocalizadorDoProduto.analisarSaida("InstaDino")).isEmpty();
+        assertThat(LocalizadorDoProduto.analisarSaida("{nao-e-guid}")).isEmpty();
+        assertThat(LocalizadorDoProduto.analisarSaida("erro " + UM + " & calc")).isEmpty();
+        assertThat(LocalizadorDoProduto.analisarSaida("New-Object : Retrieving the COM class factory failed")).isEmpty();
     }
 
     @Test
     void comDoisProdutosNaoAdivinhaQualRemover() {
-        String duas = saida("{A1B2C3D4-0000-1111-2222-333344445555}", "InstaDino") + saida("{B1B2C3D4-0000-1111-2222-333344445555}", "InstaDino");
-        assertThat(LocalizadorDoProduto.analisarSaida(duas)).isEmpty();
+        assertThat(LocalizadorDoProduto.analisarSaida(UM + "\r\n{B1B2C3D4-0000-1111-2222-333344445555}")).isEmpty();
+    }
+
+    @Test
+    void oCodigoDeAtualizacaoDoLocalizadorEIgualAoDoEmpacotamento() throws Exception {
+        String script = java.nio.file.Files.readString(java.nio.file.Path.of("..", "scripts", "empacotar-windows.ps1"), java.nio.charset.StandardCharsets.UTF_8);
+        String esperado = LocalizadorPeloWindowsInstaller.CODIGO_DE_ATUALIZACAO.replace("{", "").replace("}", "").toLowerCase();
+        assertThat(script.toLowerCase()).contains("'--win-upgrade-uuid', '" + esperado + "'");
+        assertThat(LocalizadorPeloWindowsInstaller.COMANDO).contains(LocalizadorPeloWindowsInstaller.CODIGO_DE_ATUALIZACAO);
     }
 
     @Test

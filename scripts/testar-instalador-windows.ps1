@@ -73,10 +73,24 @@ Get-ChildItem $menu | ForEach-Object { Write-Host "  atalho: $($_.Name)" }
 foreach ($nome in 'InstaDino.lnk', 'Desinstalar InstaDino.lnk') {
     Esperar (Test-Path (Join-Path $menu $nome)) "Atalho ausente no menu Iniciar: $nome"
 }
-$chaves = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq 'InstaDino' }
-Esperar ($chaves.Count -eq 1) "Esperava 1 registro de programa 'InstaDino' em Aplicativos e recursos; encontrou $($chaves.Count)."
-$propriedades = Get-ItemProperty $chaves[0].PSPath
-Write-Host "  registro: $($chaves[0].PSChildName) versão $($propriedades.DisplayVersion) editor $($propriedades.Publisher)"
+# O código do produto muda a cada versão, mas o UpgradeCode (--win-upgrade-uuid) é fixo: é por ele que se acha o produto.
+$codigoDeAtualizacao = '{B7205170-DEF6-4BBA-B5EF-AFAF40836B5A}'
+$windowsInstaller = New-Object -ComObject WindowsInstaller.Installer
+$produtos = @($windowsInstaller.RelatedProducts($codigoDeAtualizacao))
+Esperar ($produtos.Count -eq 1) "Esperava 1 produto instalado com o UpgradeCode $codigoDeAtualizacao; encontrou $($produtos.Count)."
+$codigoDoProduto = $produtos[0]
+$nome = $windowsInstaller.ProductInfo($codigoDoProduto, 'ProductName')
+$tipo = $windowsInstaller.ProductInfo($codigoDoProduto, 'AssignmentType')  # 0 = por usuário, 1 = por computador
+Write-Host "  produto: $codigoDoProduto nome '$nome' versão $($windowsInstaller.ProductInfo($codigoDoProduto, 'VersionString')) tipo $tipo"
+Esperar ($nome -eq 'InstaDino') "Nome de produto inesperado: $nome"
+# Onde o Windows registrou o programa em "Aplicativos e recursos" (diagnóstico: o desinstalador procura nestes lugares)
+$achados = @()
+foreach ($raizDoRegistro in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall') {
+    $chave = Join-Path $raizDoRegistro $codigoDoProduto
+    if (Test-Path $chave) { $achados += "$chave (DisplayName=$((Get-ItemProperty $chave).DisplayName))" }
+}
+Write-Host "::notice title=Registro::$($achados -join ' | ')"
+Esperar ($achados.Count -ge 1) "O programa não aparece em Aplicativos e recursos (nenhuma chave de desinstalação para $codigoDoProduto)."
 CriarDados
 
 Passo '2. Com o InstaDino aberto o desinstalador recusa e não altera nada'
