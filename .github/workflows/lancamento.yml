@@ -1,21 +1,25 @@
 name: Lançamento
 
-# Gera e publica uma release a partir de uma tag vX.Y.Z que esteja em main. As versões são marcadas como
-# PRÉ-LANÇAMENTO enquanto o instalador não for assinado (docs/RELEASE_PROCESS.md).
+# Gera e publica uma release de uma versão X.Y.Z que esteja em main. Dois jeitos de disparar:
+#  1. enviar a tag vX.Y.Z (git tag -a vX.Y.Z && git push origin vX.Y.Z);
+#  2. pelo painel do GitHub (Actions > Lançamento > Run workflow, na branch main), informando X.Y.Z: a release cria a tag.
+# As versões são marcadas como PRÉ-LANÇAMENTO enquanto o instalador não for assinado (docs/RELEASE_PROCESS.md).
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
     inputs:
-      tag:
-        description: 'Tag a publicar (por exemplo v0.1.0); já deve existir e estar em main'
+      versao:
+        description: 'Versão a publicar, sem o "v" (por exemplo 0.1.0). Rode na branch main; a tag vX.Y.Z é criada pela release.'
         required: true
 
 permissions:
   contents: read
 
 env:
-  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', github.event.inputs.versao) || github.ref_name }}
+  # no disparo manual vale o commit da branch escolhida; no envio de tag, a própria tag
+  REFERENCIA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.ref_name }}
 
 jobs:
   construir:
@@ -29,16 +33,26 @@ jobs:
     outputs:
       versao: ${{ steps.versao.outputs.versao }}
     steps:
+      - name: O disparo manual só vale na branch main e para uma versão sem tag
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw "Rode o fluxo na branch main (veio de $env:GITHUB_REF)." }
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+$') { throw "Versão inválida: $env:TAG (use X.Y.Z)." }
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ env.REFERENCIA }}
           fetch-depth: 0
-      - name: A tag precisa estar em main
+      - name: O commit precisa estar em main e a tag não pode existir (disparo manual)
         shell: pwsh
         run: |
           git fetch origin main
           git merge-base --is-ancestor HEAD origin/main
-          if ($LASTEXITCODE -ne 0) { throw "A tag $env:TAG não está em main; só se publica a partir de main." }
+          if ($LASTEXITCODE -ne 0) { throw "O commit de $env:TAG não está em main; só se publica a partir de main." }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            git fetch --tags origin
+            if (git tag -l $env:TAG) { throw "A tag $env:TAG já existe; escolha outra versão ou use o envio da tag." }
+          }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -89,7 +103,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ env.REFERENCIA }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -115,9 +129,14 @@ jobs:
         run: |
           notas="docs/lancamentos/${TAG}.md"
           test -f "$notas" || { echo "Faltam as notas de versão: $notas"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            destino=(--target "$GITHUB_SHA")   # a release cria a tag neste commit de main
+          else
+            destino=(--verify-tag)             # a tag já existe e foi enviada por quem publica
+          fi
           gh release create "$TAG" publicacao/* \
             --repo "$GITHUB_REPOSITORY" \
-            --verify-tag \
+            "${destino[@]}" \
             --prerelease \
             --title "InstaDino ${VERSAO} — pré-lançamento (instalador não assinado)" \
             --notes-file "$notas"
