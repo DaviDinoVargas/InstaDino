@@ -19,7 +19,7 @@ Aplicativo desktop para Windows, escrito em Java, que analisa **localmente** os 
 | Biblioteca de conteúdo, análise de atividade (curtidas, comentários, salvos, pesquisas, visualizações), anúncios e interesses, explorador de dados, painéis personalizados | **Implementado e testado com dados sintéticos**; os formatos de atividade, conteúdo e anúncios **ainda não foram conferidos com uma exportação real** |
 | Estatísticas de mensagens (somente contagens e datas, nunca o texto; Premium + consentimento explícito, revogável) | **Implementado e testado com dados sintéticos** |
 | Perfil e segurança da conta, contatos sincronizados, galeria de mídia, busca global, relatório "retrospectiva" | **Não implementados** (ver `docs/ROADMAP.md`) |
-| Execução em Windows (testes, DPAPI, empacotamento `jpackage`, instalador MSI instalar/executar/desinstalar) | **Verificado na CI do GitHub (Windows)**; ainda sem teste manual em Windows limpo e **sem assinatura de código** |
+| Execução em Windows (testes, DPAPI, empacotamento `jpackage`), instalador MSI personalizado (atalhos, termos, ícone) e desinstalador com 3 opções (manter dados, apagar tudo, só dados) | **Verificado na CI do GitHub (Windows)**; ainda sem teste manual em Windows limpo e **sem assinatura de código**. Releases em [GitHub Releases](https://github.com/DaviDinoVargas/InstaDino/releases) saem como pré-lançamento |
 
 Avaliações de segurança: a **1** (modelo de ameaças) e a **2** (`docs/security/SECURITY_ASSESSMENT_2.md`) estão em `docs/security/`; a **3** (pré-lançamento) está em `docs/security/FINAL_SECURITY_AUDIT.md`. A Avaliação 2 deixa pendências abertas, entre elas a auditoria de vulnerabilidades de dependências.
 

@@ -1,0 +1,123 @@
+name: Lançamento
+
+# Gera e publica uma release a partir de uma tag vX.Y.Z que esteja em main. As versões são marcadas como
+# PRÉ-LANÇAMENTO enquanto o instalador não for assinado (docs/RELEASE_PROCESS.md).
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag a publicar (por exemplo v0.1.0); já deve existir e estar em main'
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  construir:
+    name: Construir e testar no Windows
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+      - name: A tag precisa estar em main
+        shell: pwsh
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw "A tag $env:TAG não está em main; só se publica a partir de main." }
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: A tag precisa coincidir com a versão do projeto
+        id: versao
+        shell: pwsh
+        run: |
+          $pom = ((& mvn -B -q help:evaluate '-Dexpression=project.version' -DforceStdout 2>$null) | Select-Object -Last 1).Trim() -replace '-SNAPSHOT', ''
+          if ("v$pom" -ne $env:TAG) { throw "A tag $env:TAG não corresponde à versão do projeto (v$pom)." }
+          "versao=$pom" >> $env:GITHUB_OUTPUT
+      - name: Build e testes completos (inclui análise estática)
+        shell: pwsh
+        run: |
+          mvn -B -ntp verify
+          exit $LASTEXITCODE
+      - name: Gerar o MSI e o ZIP (não assinados)
+        shell: pwsh
+        run: scripts/empacotar-windows.ps1 -Tipo msi
+      - name: Teste de fumaça da versão portátil
+        shell: pwsh
+        run: scripts/testar-pacote-windows.ps1
+      - name: Instalador e desinstalador de ponta a ponta
+        shell: pwsh
+        run: scripts/testar-instalador-windows.ps1
+      - name: Atestar a procedência dos arquivos
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.msi
+            dist/*.zip
+      - name: Guardar os arquivos para a publicação
+        uses: actions/upload-artifact@v4
+        with:
+          name: arquivos-da-release
+          path: |
+            dist/*.msi
+            dist/*.zip
+          if-no-files-found: error
+
+  publicar:
+    name: Publicar a release
+    needs: construir
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/download-artifact@v4
+        with:
+          name: arquivos-da-release
+          path: publicacao
+      - name: Gerar o SBOM
+        run: |
+          scripts/gerar-sbom.sh
+          cp target/bom.json "publicacao/InstaDino-${{ needs.construir.outputs.versao }}-sbom.cdx.json"
+      - name: Somas de verificação
+        working-directory: publicacao
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Criar a release (pré-lançamento)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSAO: ${{ needs.construir.outputs.versao }}
+        run: |
+          notas="docs/lancamentos/${TAG}.md"
+          test -f "$notas" || { echo "Faltam as notas de versão: $notas"; exit 1; }
+          gh release create "$TAG" publicacao/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --prerelease \
+            --title "InstaDino ${VERSAO} — pré-lançamento (instalador não assinado)" \
+            --notes-file "$notas"

@@ -57,7 +57,10 @@ $comuns = @(
     '--name', 'InstaDino', '--app-version', $Versao, '--vendor', 'InstaDino',
     '--description', 'Análise local da exportação oficial do Instagram',
     '--input', $entrada, '--main-jar', $principal.Name, '--main-class', 'br.com.instadino.desktop.Principal',
-    '--java-options', '-Dfile.encoding=UTF-8', '--add-modules', $modulos, '--dest', $destino
+    '--java-options', '-Dfile.encoding=UTF-8', '--add-modules', $modulos, '--dest', $destino,
+    '--icon', 'packaging/windows/instadino.ico', '--copyright', 'InstaDino',
+    # segundo executável: o desinstalador com opções (manter dados, apagar dados, só dados), no menu Iniciar
+    '--add-launcher', 'Desinstalar InstaDino=packaging/windows/desinstalador.properties'
 )
 # 1) imagem de aplicativo: pasta autocontida, sem instalação (base do ZIP e do instalador)
 Executar jpackage (@('--type', 'app-image') + $comuns)
@@ -75,7 +78,11 @@ if ($Tipo -ne 'app-image') {
         throw "O instalador ($Tipo) exige o WiX Toolset 3.x (candle.exe). Use -Tipo app-image ou instale o WiX."
     }
     $instalacao = @(
-        '--type', $Tipo, '--win-menu', '--win-shortcut', '--win-per-user-install', '--win-dir-chooser',
+        '--type', $Tipo, '--win-menu', '--win-menu-group', 'InstaDino', '--win-shortcut', '--win-shortcut-prompt',
+        '--win-per-user-install', '--win-dir-chooser',
+        '--license-file', 'packaging/windows/licenca.rtf',
+        '--about-url', 'https://github.com/DaviDinoVargas/InstaDino',
+        '--win-help-url', 'https://github.com/DaviDinoVargas/InstaDino/blob/main/docs/WINDOWS_BUILD.md',
         '--win-upgrade-uuid', 'b7205170-def6-4bba-b5ef-afaf40836b5a'
     )
     Executar jpackage ($instalacao + $comuns)
@@ -86,7 +93,7 @@ if ($Assinar) {
     if (-not $env:INSTADINO_CERT_PFX -or -not $env:INSTADINO_CERT_SENHA) {
         throw 'Para assinar, defina INSTADINO_CERT_PFX (caminho do .pfx) e INSTADINO_CERT_SENHA no ambiente. Nada é lido do repositório.'
     }
-    $alvos = @(Join-Path $destino 'InstaDino\InstaDino.exe') + @($artefatos | Where-Object { $_ -like '*.exe' -or $_ -like '*.msi' })
+    $alvos = @((Join-Path $destino 'InstaDino\InstaDino.exe'), (Join-Path $destino 'InstaDino\Desinstalar InstaDino.exe')) + @($artefatos | Where-Object { $_ -like '*.exe' -or $_ -like '*.msi' })
     foreach ($alvo in $alvos) {
         Executar signtool @('sign', '/fd', 'SHA256', '/tr', 'http://timestamp.digicert.com', '/td', 'SHA256', '/f', $env:INSTADINO_CERT_PFX, '/p', $env:INSTADINO_CERT_SENHA, $alvo)
         Executar signtool @('verify', '/pa', $alvo)
