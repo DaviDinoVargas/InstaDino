@@ -25,7 +25,7 @@ Permanecem **desabilitados**. Mudar `PAYMENTS_MODE` para produção exige, por e
 
 1. Congelar `main` no commit candidato; confirmar portões 1–4 (CI verde em Linux, Windows, OSV e segredos).
 2. Escrever as notas de versão em `docs/lancamentos/vX.Y.Z.md` (com o que **não** está pronto) e commitar em `main`.
-3. Criar a tag anotada `vX.Y.Z` (mensagem em português) a partir de `main` e enviá-la. O fluxo "Lançamento" valida que a tag está em `main` e coincide com a versão do POM, roda a suíte completa e os testes do instalador e do desinstalador no Windows, gera MSI e ZIP, **atesta a procedência** (`actions/attest-build-provenance`), gera o SBOM e o `SHA256SUMS.txt`, e cria a release como **pré-lançamento**.
+3. Disparar o fluxo "Lançamento" de um destes dois jeitos: (a) criar a tag anotada `vX.Y.Z` (mensagem em português) a partir de `main` e enviá-la (`git tag -a vX.Y.Z && git push origin vX.Y.Z`); ou (b) no GitHub, **Actions > Lançamento > Run workflow**, na branch `main`, informando `X.Y.Z` — a release cria a tag. O fluxo "Lançamento" valida que a tag está em `main` e coincide com a versão do POM, roda a suíte completa e os testes do instalador e do desinstalador no Windows, gera MSI e ZIP, **atesta a procedência** (`actions/attest-build-provenance`), gera o SBOM e o `SHA256SUMS.txt`, e cria a release como **pré-lançamento**.
 4. Para uma versão final, no ambiente de release (com o certificado), rodar `scripts\empacotar-windows.ps1 -Tipo msi -Assinar` e `signtool verify /pa`, e só então publicar sem a marca de pré-lançamento.
 5. Fazer o teste manual do portão 7 e registrar o resultado no `security/REMEDIATION_REPORT.md`.
 
