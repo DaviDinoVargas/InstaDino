@@ -1,6 +1,6 @@
 # Checklist de segurança do lançamento
 
-Marque cada item **somente** com a evidência indicada. Se um item não puder ser marcado, o lançamento é adiado; itens não são removidos para cumprir prazo. Estado em 2026-10-28.
+Marque cada item **somente** com a evidência indicada. Enquanto os itens marcados "bloqueia" estiverem abertos, só se publica **pré-lançamento** (marcado como tal, com os avisos nas notas); uma versão final exige todos. Se um item não puder ser marcado, o lançamento é adiado; itens não são removidos para cumprir prazo. Estado em 2026-10-28.
 
 | # | Item | Evidência exigida | Estado |
 |---|---|---|---|

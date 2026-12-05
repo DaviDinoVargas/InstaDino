@@ -14,7 +14,7 @@ Data: 2026-10-28 · Escopo: tudo o que existe no repositório (importador, banco
 | 4 | **SBOM** CycloneDX 1.6 (`scripts/gerar-sbom.sh`), publicado como artefato da CI | 114 componentes |
 | 5 | **Auditoria de vulnerabilidades das dependências** com OSV a partir do SBOM, na CI (o ambiente de desenvolvimento não alcança OSV, NVD nem a API de advisories) | Achou vulnerabilidades reais (A3-01). Corrigidas ou registradas como exceção datada. Job verde |
 | 6 | Varredura de segredos no índice **e** no histórico (`scripts/verificar-segredos.sh --historico`), na CI e local | Nada encontrado |
-| 7 | Verificação de rede: nenhum código fora de `licensing-client` e `backend-api` usa HTTP, sockets ou URLs; nenhum uso de `ProcessBuilder` ou `Runtime.exec` | Confirmado por busca no código |
+| 7 | Verificação de rede e de processos: nenhum código fora de `licensing-client` e `backend-api` usa HTTP, sockets ou URLs. Programas externos só são iniciados pelo desinstalador (pacote `desinstalacao`), garantido por `ProcessosExternosTest` nas classes compiladas | Confirmado por busca no código e por teste |
 | 8 | Logs do importador, dos serviços e do desktop | Só nomes de classe e tipos de evento; nenhum nome de usuário, texto ou caminho de exportação |
 | 9 | Teste de varredura do banco: importa conversas com texto, nome de mídia, reação e link marcados e lê **todas as colunas de todas as tabelas** | Nenhum dado marcado chegou ao banco; os agregados estão lá |
 | 10 | Mutação manual dos controles do módulo de mensagens (seção 4) | Os 3 mutantes foram detectados |
@@ -49,6 +49,8 @@ Nenhum achado crítico foi encontrado nesta avaliação. Nenhum achado alto est�
 **PDF.** Sem JavaScript, anexos nem ações; só fontes padrão; por padrão só números (listas de contas, etiquetas e notas exigem opção explícita).
 
 **Importador.** Atividade, conteúdo, anúncios e mensagens usam o mesmo percurso em streaming com limites de profundidade, de tamanho de texto e de bytes lidos; HTML dessas categorias não é lido.
+
+**Desinstalador (superfície nova).** Inicia `powershell.exe` (consulta somente leitura ao Windows Installer, comando fixo) e `cmd.exe` (roteiro gerado com o GUID do produto validado por expressão regular e a pasta do sistema validada). Nenhum texto do usuário entra em comando. A remoção de dados só apaga arquivos reconhecidos por nome, recusa raiz do disco, pasta pessoal, links simbólicos e pastas sem os marcadores do aplicativo, e mantém arquivos de terceiros (mutação manual: removendo a checagem de marcador ou o filtro por nome, os testes correspondentes falham). Recusa agir com o aplicativo aberto. Verificado em Windows real na CI (sete cenários). Não verificado: a janela com cliques.
 
 ## 5. Dados de terceiros
 
